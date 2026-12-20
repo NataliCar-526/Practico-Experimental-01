@@ -1,0 +1,254 @@
+"""
+Agenda telefónica - Guía de Prácticas #01 (Estructura de Datos, UEA-L-UFB-032)
+
+Estructuras de la unidad utilizadas (equivalentes en Python):
+  - Registro/estructura : clase Contacto (atributos encapsulados)
+  - Vector              : lista de tamaño fijo (CAPACIDAD) con Contacto o None
+  - Matriz              : lista de listas 3x2 (categoría x condición de favorito)
+No se usan diccionarios, conjuntos ni otras colecciones.
+"""
+
+CATEGORIAS = ["Familia", "Trabajo", "Otro"]      # vector de texto
+CODIGOS = ["F", "T", "O"]                        # vector de caracteres
+CAPACIDAD = 50
+
+
+class Contacto:
+    """Registro de un contacto con atributos privados (encapsulados)."""
+
+    def __init__(self, nombres, telefono, correo, categoria, edad, favorito):
+        self.__nombres = nombres            # str
+        self.__telefono = telefono          # str (puede iniciar con 0)
+        self.__correo = correo              # str
+        self.__categoria = categoria        # int (índice en CATEGORIAS)
+        self.__edad = edad                  # int
+        self.__favorito = favorito          # bool
+
+    # Getters (acceso controlado a los atributos)
+    @property
+    def nombres(self):
+        return self.__nombres
+
+    @property
+    def telefono(self):
+        return self.__telefono
+
+    @property
+    def correo(self):
+        return self.__correo
+
+    @property
+    def categoria(self):
+        return self.__categoria
+
+    @property
+    def edad(self):
+        return self.__edad
+
+    @property
+    def favorito(self):
+        return self.__favorito
+
+    def __str__(self):
+        estrella = "★" if self.__favorito else " "
+        return (f"{estrella} {self.__nombres:<25} {self.__telefono:<12} "
+                f"{self.__correo:<26} {CATEGORIAS[self.__categoria]:<8} {self.__edad:>3}")
+
+
+class Agenda:
+    """Gestiona el vector de contactos y la matriz de resumen."""
+
+    def __init__(self):
+        self.__contactos = [None] * CAPACIDAD      # vector de tamaño fijo
+        self.__cantidad = 0                        # int
+        self.__resumen = [[0, 0] for _ in CATEGORIAS]   # matriz 3x2
+
+    @property
+    def cantidad(self):
+        return self.__cantidad
+
+    def existe_telefono(self, telefono):
+        for i in range(self.__cantidad):
+            if self.__contactos[i].telefono == telefono:
+                return True
+        return False
+
+    def registrar(self, contacto):
+        if self.__cantidad >= CAPACIDAD:
+            raise OverflowError("La agenda está llena (50 contactos).")
+        if self.existe_telefono(contacto.telefono):
+            raise ValueError("Ya existe un contacto con ese número telefónico.")
+        self.__contactos[self.__cantidad] = contacto
+        self.__cantidad += 1
+        columna = 1 if contacto.favorito else 0
+        self.__resumen[contacto.categoria][columna] += 1
+
+    def listar(self):
+        """Devuelve un vector con los contactos registrados."""
+        return [self.__contactos[i] for i in range(self.__cantidad)]
+
+    def buscar_por_categoria(self, categoria):
+        return [c for c in self.listar() if c.categoria == categoria]
+
+    def buscar_por_nombre(self, texto):
+        texto = texto.lower()
+        return [c for c in self.listar() if texto in c.nombres.lower()]
+
+    def reporte(self):
+        """Devuelve (matriz, total de contactos, edad promedio, % de favoritos)."""
+        total = self.__cantidad
+        suma_edades = 0
+        favoritos = 0
+        for c in self.listar():
+            suma_edades += c.edad
+            if c.favorito:
+                favoritos += 1
+        promedio = suma_edades / total if total > 0 else 0.0          # float
+        porcentaje = float(favoritos) / total * 100 if total > 0 else 0.0
+        return self.__resumen, total, promedio, porcentaje
+
+
+# ----------------------------- Validaciones -----------------------------
+def leer_nombres():
+    while True:
+        texto = input("Nombres y apellidos: ").strip()
+        letras_validas = all(ch.isalpha() or ch == " " for ch in texto)
+        if len(texto) >= 3 and letras_validas:
+            return texto.title()
+        print("  Error: solo letras y espacios (mínimo 3 caracteres).")
+
+
+def leer_telefono(agenda):
+    while True:
+        texto = input("Teléfono (10 dígitos, ej. 0991234567): ").strip()
+        if len(texto) == 10 and texto.isdigit() and texto.startswith("0"):
+            if agenda.existe_telefono(texto):
+                print("  Error: ese número ya está registrado.")
+                continue
+            return texto
+        print("  Error: debe tener 10 dígitos numéricos e iniciar con 0.")
+
+
+def leer_correo():
+    while True:
+        texto = input("Correo electrónico: ").strip().lower()
+        partes = texto.split("@")
+        if (len(partes) == 2 and len(partes[0]) > 0 and "." in partes[1]
+                and not texto.startswith(".") and not texto.endswith(".")
+                and " " not in texto):
+            return texto
+        print("  Error: formato de correo no válido (ej. nombre@dominio.com).")
+
+
+def leer_categoria():
+    while True:
+        print("Categoría: F = Familia, T = Trabajo, O = Otro")
+        codigo = input("Código (un carácter): ").strip().upper()      # char
+        if len(codigo) == 1 and codigo in CODIGOS:
+            return CODIGOS.index(codigo)
+        print("  Error: ingrese F, T u O.")
+
+
+def leer_edad():
+    while True:
+        try:
+            edad = int(input("Edad: "))            # conversión str -> int
+            if 0 <= edad <= 120:
+                return edad
+            print("  Error: la edad debe estar entre 0 y 120.")
+        except ValueError:
+            print("  Error: ingrese un número entero.")
+
+
+def leer_favorito():
+    while True:
+        r = input("¿Es favorito? (S/N): ").strip().upper()
+        if r == "S":
+            return True
+        if r == "N":
+            return False
+        print("  Error: ingrese S o N.")
+
+
+def leer_opcion():
+    try:
+        return int(input("Seleccione una opción: "))
+    except ValueError:
+        return -1
+
+
+# ------------------------------- Opciones -------------------------------
+def encabezado():
+    print(f"\n  {'':1} {'Nombres':<25} {'Teléfono':<12} {'Correo':<26} {'Categ.':<8} Edad")
+    print("  " + "-" * 80)
+
+
+def mostrar_lista(lista):
+    if len(lista) == 0:
+        print("  No hay contactos para mostrar.")
+        return
+    encabezado()
+    for c in lista:
+        print("  " + str(c))
+
+
+def registrar(agenda):
+    print("\n--- Registrar contacto ---")
+    contacto = Contacto(leer_nombres(), leer_telefono(agenda), leer_correo(),
+                        leer_categoria(), leer_edad(), leer_favorito())
+    try:
+        agenda.registrar(contacto)
+        print("  Contacto registrado correctamente.")
+    except (ValueError, OverflowError) as error:
+        print(f"  Error: {error}")
+
+
+def consultar(agenda):
+    print("\n--- Consultar por un criterio ---")
+    print("1. Por categoría\n2. Por nombre")
+    criterio = leer_opcion()
+    if criterio == 1:
+        mostrar_lista(agenda.buscar_por_categoria(leer_categoria()))
+    elif criterio == 2:
+        mostrar_lista(agenda.buscar_por_nombre(input("Texto a buscar: ").strip()))
+    else:
+        print("  Error: criterio no válido.")
+
+
+def mostrar_reporte(agenda):
+    matriz, total, promedio, porcentaje = agenda.reporte()
+    print("\n--- Reporte de resumen ---")
+    print(f"  {'Categoría':<12}{'No favoritos':>14}{'Favoritos':>12}{'Total':>8}")
+    for i in range(len(CATEGORIAS)):
+        fila = matriz[i]
+        print(f"  {CATEGORIAS[i]:<12}{fila[0]:>14}{fila[1]:>12}{fila[0] + fila[1]:>8}")
+    print(f"\n  Total de contactos: {total}")
+    print(f"  Edad promedio: {promedio:.1f} años")
+    print(f"  Porcentaje de favoritos: {porcentaje:.1f} %")
+
+
+def main():
+    agenda = Agenda()
+    while True:
+        print("\n===== AGENDA TELEFÓNICA =====")
+        print("1. Registrar contacto\n2. Visualizar contactos")
+        print("3. Consultar por un criterio\n4. Mostrar reporte de resumen\n5. Salir")
+        opcion = leer_opcion()
+        if opcion == 1:
+            registrar(agenda)
+        elif opcion == 2:
+            print("\n--- Lista de contactos ---")
+            mostrar_lista(agenda.listar())
+        elif opcion == 3:
+            consultar(agenda)
+        elif opcion == 4:
+            mostrar_reporte(agenda)
+        elif opcion == 5:
+            print("Gracias por usar la agenda. ¡Hasta pronto!")
+            break
+        else:
+            print("  Opción no válida. Elija un número del 1 al 5.")
+
+
+if __name__ == "__main__":
+    main()
